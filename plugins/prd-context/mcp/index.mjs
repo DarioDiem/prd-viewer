@@ -25003,6 +25003,12 @@ function shapePayload(kind, mode, payload) {
   if (kind === "get_linked_entities") {
     return shapeLinkedEntities(mode, payload);
   }
+  if (kind === "links") {
+    return shapeLinks(mode, payload);
+  }
+  if (kind === "check") {
+    return shapeCheck(mode, payload);
+  }
   if (kind === "list_blockers" || kind === "list_open_questions" || kind === "list_proposed_decisions") {
     return shapeList(mode, payload);
   }
@@ -25206,6 +25212,33 @@ function shapeLinkedEntities(mode, payload) {
   }
   return payload;
 }
+function shapeLinks(mode, payload) {
+  const record2 = asRecord2(payload);
+  const traceRecord = asRecord2(record2?.trace);
+  const alreadyCompactLinked = record2 !== null && "linked_entity_ids" in record2 && !("linked_entities" in record2);
+  const alreadyCompactTrace = traceRecord !== null && "related_node_ids" in traceRecord && !("nodes" in traceRecord);
+  const linkedPart = alreadyCompactLinked ? {
+    entity: record2?.entity ?? null,
+    inbound_count: record2?.inbound_count ?? 0,
+    outbound_count: record2?.outbound_count ?? 0,
+    linked_entity_ids: record2?.linked_entity_ids ?? []
+  } : asRecord2(shapeLinkedEntities(mode, payload)) ?? {};
+  const tracePart = alreadyCompactTrace ? traceRecord : shapeTrace(mode, record2?.trace);
+  return {
+    ...linkedPart,
+    trace: tracePart
+  };
+}
+function shapeCheck(mode, payload) {
+  const record2 = asRecord2(payload);
+  const compatRecord = asRecord2(record2?.compatibility);
+  const alreadyCompactCompatibility = compatRecord !== null && "current_schema_version" in compatRecord && !("compatibility" in compatRecord) && !("load" in compatRecord);
+  return {
+    server_info: shapeServerInfo(mode, record2?.server_info),
+    compatibility: alreadyCompactCompatibility ? compatRecord : shapeCompatibility(mode, record2?.compatibility),
+    readiness: shapeReadiness(mode, record2?.readiness)
+  };
+}
 function shapeList(mode, payload) {
   const record2 = asRecord2(payload);
   const collectionKey = Object.keys(record2 ?? {}).find((key) => key !== "count");
@@ -25317,6 +25350,8 @@ function asArray(value) {
 }
 
 // dist/metrics.js
+var MCP_ERROR_INVALID_PARAMS = -32602;
+var MCP_ERROR_INTERNAL_ERROR = -32603;
 var MetricsRecorder = class {
   config;
   constructor(config2) {
@@ -25338,7 +25373,7 @@ function buildMetricEvent(config2, options) {
   return {
     schema: "prd.mcp.metric.v1",
     recorded_at: (/* @__PURE__ */ new Date()).toISOString(),
-    transport: config2.transport,
+    transport: options.transport ?? config2.transport,
     request: {
       channel: options.channel,
       name: options.name,
@@ -25454,7 +25489,7 @@ function buildOutcome(error2) {
       error_message: null
     };
   }
-  if (error2 instanceof McpError) {
+  if (isCodedError(error2)) {
     return {
       status: "error",
       error_code: mapErrorCode(error2.code),
@@ -25474,11 +25509,14 @@ function buildOutcome(error2) {
     error_message: null
   };
 }
+function isCodedError(error2) {
+  return error2 instanceof Error && typeof error2.code === "number" && (error2.name === ["Mcp", "Error"].join("") || error2.message.startsWith("MCP error "));
+}
 function mapErrorCode(code) {
   switch (code) {
-    case ErrorCode.InvalidParams:
+    case MCP_ERROR_INVALID_PARAMS:
       return "invalid_params";
-    case ErrorCode.InternalError:
+    case MCP_ERROR_INTERNAL_ERROR:
       return "internal_error";
     default:
       return String(code);

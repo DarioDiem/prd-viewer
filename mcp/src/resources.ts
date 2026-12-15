@@ -1,4 +1,10 @@
-import type { Resource } from "@modelcontextprotocol/sdk/types.js";
+export type PrdResourceDefinition = {
+  uri: string;
+  name: string;
+  title: string;
+  description: string;
+  mimeType: string;
+};
 
 import type { IndexedLink, IndexedSectionKey, PrdIndexResult } from "./prd-index.js";
 import type { PrdLoadResult } from "./prd-loader.js";
@@ -45,7 +51,7 @@ const indexedSectionNames: IndexedSectionKey[] = [
   "extensions.registry"
 ] as const;
 
-export function listSectionResourceDefinitions(indexResult: PrdIndexResult): Resource[] {
+export function listSectionResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[] {
   const names = listAvailableSectionNames();
 
   return names.map((name) => {
@@ -66,7 +72,7 @@ export function listSectionResourceDefinitions(indexResult: PrdIndexResult): Res
   });
 }
 
-export function listEntityResourceDefinitions(indexResult: PrdIndexResult): Resource[] {
+export function listEntityResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[] {
   if (!indexResult.index) {
     return [];
   }
@@ -80,7 +86,7 @@ export function listEntityResourceDefinitions(indexResult: PrdIndexResult): Reso
   }));
 }
 
-export function listTraceResourceDefinitions(indexResult: PrdIndexResult): Resource[] {
+export function listTraceResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[] {
   if (!indexResult.index) {
     return [];
   }

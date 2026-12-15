@@ -1,9 +1,15 @@
-import type { Resource } from "@modelcontextprotocol/sdk/types.js";
+export type PrdResourceDefinition = {
+    uri: string;
+    name: string;
+    title: string;
+    description: string;
+    mimeType: string;
+};
 import type { IndexedLink, IndexedSectionKey, PrdIndexResult } from "./prd-index.js";
 import type { PrdLoadResult } from "./prd-loader.js";
-export declare function listSectionResourceDefinitions(indexResult: PrdIndexResult): Resource[];
-export declare function listEntityResourceDefinitions(indexResult: PrdIndexResult): Resource[];
-export declare function listTraceResourceDefinitions(indexResult: PrdIndexResult): Resource[];
+export declare function listSectionResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[];
+export declare function listEntityResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[];
+export declare function listTraceResourceDefinitions(indexResult: PrdIndexResult): PrdResourceDefinition[];
 export declare function buildSummaryPayload(load: PrdLoadResult, indexResult: PrdIndexResult): {
     status: import("./prd-loader.js").PrdLoadStatus;
     summary: import("./prd-loader.js").PrdSummary | null;

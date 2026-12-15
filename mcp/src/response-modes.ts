@@ -108,6 +108,14 @@ function shapePayload(kind: string, mode: ResponseMode, payload: unknown): unkno
     return shapeLinkedEntities(mode, payload);
   }
 
+  if (kind === "links") {
+    return shapeLinks(mode, payload);
+  }
+
+  if (kind === "check") {
+    return shapeCheck(mode, payload);
+  }
+
   if (kind === "list_blockers" || kind === "list_open_questions" || kind === "list_proposed_decisions") {
     return shapeList(mode, payload);
   }
@@ -348,6 +356,49 @@ function shapeLinkedEntities(mode: ResponseMode, payload: unknown) {
   }
 
   return payload;
+}
+
+function shapeLinks(mode: ResponseMode, payload: unknown) {
+  const record = asRecord(payload);
+  const traceRecord = asRecord(record?.trace);
+  const alreadyCompactLinked =
+    record !== null && "linked_entity_ids" in record && !("linked_entities" in record);
+  const alreadyCompactTrace =
+    traceRecord !== null && "related_node_ids" in traceRecord && !("nodes" in traceRecord);
+
+  const linkedPart = alreadyCompactLinked
+    ? {
+        entity: record?.entity ?? null,
+        inbound_count: record?.inbound_count ?? 0,
+        outbound_count: record?.outbound_count ?? 0,
+        linked_entity_ids: record?.linked_entity_ids ?? []
+      }
+    : asRecord(shapeLinkedEntities(mode, payload)) ?? {};
+
+  const tracePart = alreadyCompactTrace ? traceRecord : shapeTrace(mode, record?.trace);
+
+  return {
+    ...linkedPart,
+    trace: tracePart
+  };
+}
+
+function shapeCheck(mode: ResponseMode, payload: unknown) {
+  const record = asRecord(payload);
+  const compatRecord = asRecord(record?.compatibility);
+  const alreadyCompactCompatibility =
+    compatRecord !== null &&
+    "current_schema_version" in compatRecord &&
+    !("compatibility" in compatRecord) &&
+    !("load" in compatRecord);
+
+  return {
+    server_info: shapeServerInfo(mode, record?.server_info),
+    compatibility: alreadyCompactCompatibility
+      ? compatRecord
+      : shapeCompatibility(mode, record?.compatibility),
+    readiness: shapeReadiness(mode, record?.readiness)
+  };
 }
 
 function shapeList(mode: ResponseMode, payload: unknown) {

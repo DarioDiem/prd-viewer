@@ -2,12 +2,12 @@ import type { PrdMcpConfig, PrdMcpTransport } from "./config.js";
 import type { PrdIndexResult } from "./prd-index.js";
 import type { PrdLoadResult } from "./prd-loader.js";
 import { type ResponseMode } from "./response-modes.js";
-export type MetricRequestChannel = "resource" | "tool";
+export type MetricRequestChannel = "resource" | "tool" | "cli";
 export type MetricRequestScope = "focused" | "full_document";
 export type MetricEvent = {
     schema: "prd.mcp.metric.v1";
     recorded_at: string;
-    transport: PrdMcpTransport;
+    transport: PrdMcpTransport | "cli";
     request: {
         channel: MetricRequestChannel;
         name: string;
@@ -71,6 +71,7 @@ type SanitizedInput = {
 };
 export type MetricRecordOptions = {
     channel: MetricRequestChannel;
+    transport?: PrdMcpTransport | "cli";
     name: string;
     target: string;
     scope?: MetricRequestScope;
