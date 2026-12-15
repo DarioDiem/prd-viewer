@@ -60,6 +60,7 @@ jobs:
       - name: Test MCP
         run: |
           npm --prefix mcp run check
+          npm --prefix mcp run build:cli
           npm --prefix mcp test
           npm --prefix mcp run build
       - name: Test Viewer

@@ -22,9 +22,15 @@ type ServerInfoSnapshot = PrdMcpConfig & {
     prdExists: boolean;
     metricsDirectoryExists: boolean;
 };
+export type ResolveCliConfigOptions = {
+    prdArg?: string;
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+};
 export declare function resolveConfig(env?: NodeJS.ProcessEnv): PrdMcpConfig;
 export declare function resolveConfigFromProjectRoots(rootUris: string[], env?: NodeJS.ProcessEnv): Promise<PrdMcpConfig>;
 export declare function resolveProjectConfig(projectRoot: string, env?: NodeJS.ProcessEnv): Promise<PrdMcpConfig>;
+export declare function resolveCliConfig(options?: ResolveCliConfigOptions): Promise<PrdMcpConfig>;
 export declare function repoRoot(): string;
 export declare function getServerInfoSnapshot(config: PrdMcpConfig): Promise<ServerInfoSnapshot>;
 export declare function isLocalHostname(value: string): boolean;

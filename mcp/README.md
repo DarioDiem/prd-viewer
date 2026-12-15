@@ -137,9 +137,40 @@ From `mcp/`:
 - `npm install`
 - `npm run check`
 - `npm run build`
+- `npm run build:cli`
 - `npm run dev`
 - `npm run dev:http`
 - `npm run start:http`
+
+## CLI usage
+
+Build the standalone ESM CLI bundle (`Node >=20.19.0`, no `@modelcontextprotocol/sdk` or `zod` dependencies):
+
+- `npm --prefix mcp run build:cli` -> outputs executable `plugins/prd-context/cli/prd.mjs`
+
+Run commands against the nearest upward `prd.config.json` (or pass `--prd <path>` / `PRD_PATH`):
+
+- `node plugins/prd-context/cli/prd.mjs summary`
+- `node plugins/prd-context/cli/prd.mjs summary --tracking`
+- `node plugins/prd-context/cli/prd.mjs search "CLI" --section requirements --limit 5`
+- `node plugins/prd-context/cli/prd.mjs get FR-012 --mode standard`
+- `node plugins/prd-context/cli/prd.mjs links PTW-018`
+- `node plugins/prd-context/cli/prd.mjs section --list`
+- `node plugins/prd-context/cli/prd.mjs packet --preset implementation --id PTW-018 --max-tokens 4000 --envelope`
+- `node plugins/prd-context/cli/prd.mjs check --no-metrics`
+- `node plugins/prd-context/cli/prd.mjs blockers --prd viewer/PRD_web_ui.json`
+
+Other query commands: `questions`, `decisions`, and `section <name>`. Output is compact JSON on stdout (`--envelope` adds the size/token wrapper; `--mode compact|standard|full` defaults to `compact`), single-line errors go to stderr, and content-redacted JSONL metrics record unless `--no-metrics` is set. Exit codes: `0` ok (or `check` on a readable PRD with blockers), `1` invalid/blocked PRD on queries, `2` bad arguments, `3` ID/section not found, `4` config or I/O error.
+
+### Standalone copy requirements
+
+When copying `plugins/prd-context/cli/prd.mjs` alone into another project (no `node_modules` needed), the target project root requires:
+
+- `prd.mjs` (can live anywhere; executable with `node prd.mjs`)
+- `schema.strict.json` (at the project root)
+- `schema.versions.json` (at the project root)
+- `prd.config.json` (at the project root for automatic upward discovery; optional only when `--prd <path>` or `PRD_PATH` is explicitly supplied)
+- The canonical PRD JSON file (for example `PRD.json`) referenced by `prd.config.json`, `--prd`, or `PRD_PATH`
 
 ## Bootstrap a new project
 

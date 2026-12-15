@@ -1,20 +1,21 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
-
 import type { PrdMcpConfig, PrdMcpTransport } from "./config.js";
 import type { PrdIndexResult } from "./prd-index.js";
 import type { PrdLoadResult } from "./prd-loader.js";
 import { estimateJsonPayload, type ResponseEnvelope, type ResponseMode } from "./response-modes.js";
 
-export type MetricRequestChannel = "resource" | "tool";
+const MCP_ERROR_INVALID_PARAMS = -32602;
+const MCP_ERROR_INTERNAL_ERROR = -32603;
+
+export type MetricRequestChannel = "resource" | "tool" | "cli";
 export type MetricRequestScope = "focused" | "full_document";
 
 export type MetricEvent = {
   schema: "prd.mcp.metric.v1";
   recorded_at: string;
-  transport: PrdMcpTransport;
+  transport: PrdMcpTransport | "cli";
   request: {
     channel: MetricRequestChannel;
     name: string;
@@ -80,6 +81,7 @@ type SanitizedInput = {
 
 export type MetricRecordOptions = {
   channel: MetricRequestChannel;
+  transport?: PrdMcpTransport | "cli";
   name: string;
   target: string;
   scope?: MetricRequestScope;
@@ -112,7 +114,7 @@ export function buildMetricEvent(config: PrdMcpConfig, options: MetricRecordOpti
   return {
     schema: "prd.mcp.metric.v1",
     recorded_at: new Date().toISOString(),
-    transport: config.transport,
+    transport: options.transport ?? config.transport,
     request: {
       channel: options.channel,
       name: options.name,
@@ -247,7 +249,7 @@ function buildOutcome(error: unknown): MetricEvent["outcome"] {
     };
   }
 
-  if (error instanceof McpError) {
+  if (isCodedError(error)) {
     return {
       status: "error",
       error_code: mapErrorCode(error.code),
@@ -270,11 +272,19 @@ function buildOutcome(error: unknown): MetricEvent["outcome"] {
   };
 }
 
+function isCodedError(error: unknown): error is Error & { code: number } {
+  return (
+    error instanceof Error &&
+    typeof (error as { code?: unknown }).code === "number" &&
+    (error.name === ["Mcp", "Error"].join("") || error.message.startsWith("MCP error "))
+  );
+}
+
 function mapErrorCode(code: number): string {
   switch (code) {
-    case ErrorCode.InvalidParams:
+    case MCP_ERROR_INVALID_PARAMS:
       return "invalid_params";
-    case ErrorCode.InternalError:
+    case MCP_ERROR_INTERNAL_ERROR:
       return "internal_error";
     default:
       return String(code);

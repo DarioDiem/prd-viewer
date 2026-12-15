@@ -12,6 +12,7 @@
     "dev": "tsx src/index.ts",
     "dev:http": "PRD_MCP_TRANSPORT=http tsx src/index.ts",
     "build": "tsc -p tsconfig.json",
+    "build:cli": "npm run build && node -e \"const fs=require('node:fs'),esbuild=require('esbuild');const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const p='../plugins/prd-context/cli/prd.mjs';esbuild.buildSync({entryPoints:['dist/cli.js'],bundle:true,platform:'node',format:'esm',target:'node20',outfile:p,define:{__PRD_CLI_VERSION__:JSON.stringify(pkg.version)},banner:{js:'#!/usr/bin/env node\\n// prd-viewer-cli v'+pkg.version+' (engines: node >=20.19.0)'}});fs.chmodSync(p,0o755);\"",
     "build:plugin": "npm run build && esbuild dist/index.js --bundle --platform=node --format=esm --target=node20 --outfile=../plugins/prd-context/mcp/index.mjs",
     "check": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/index.js",

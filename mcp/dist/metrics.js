@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { estimateJsonPayload } from "./response-modes.js";
+const MCP_ERROR_INVALID_PARAMS = -32602;
+const MCP_ERROR_INTERNAL_ERROR = -32603;
 export class MetricsRecorder {
     config;
     constructor(config) {
@@ -22,7 +23,7 @@ export function buildMetricEvent(config, options) {
     return {
         schema: "prd.mcp.metric.v1",
         recorded_at: new Date().toISOString(),
-        transport: config.transport,
+        transport: options.transport ?? config.transport,
         request: {
             channel: options.channel,
             name: options.name,
@@ -142,7 +143,7 @@ function buildOutcome(error) {
             error_message: null
         };
     }
-    if (error instanceof McpError) {
+    if (isCodedError(error)) {
         return {
             status: "error",
             error_code: mapErrorCode(error.code),
@@ -162,11 +163,16 @@ function buildOutcome(error) {
         error_message: null
     };
 }
+function isCodedError(error) {
+    return (error instanceof Error &&
+        typeof error.code === "number" &&
+        (error.name === ["Mcp", "Error"].join("") || error.message.startsWith("MCP error ")));
+}
 function mapErrorCode(code) {
     switch (code) {
-        case ErrorCode.InvalidParams:
+        case MCP_ERROR_INVALID_PARAMS:
             return "invalid_params";
-        case ErrorCode.InternalError:
+        case MCP_ERROR_INTERNAL_ERROR:
             return "internal_error";
         default:
             return String(code);

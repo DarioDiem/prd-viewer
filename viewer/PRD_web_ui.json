@@ -1987,6 +1987,30 @@
           "https://github.com/DarioDiem/prd-viewer/issues/4"
         ],
         "notes": "Implemented through the delivery workflow, contributor and agent guidance, GitHub issue and pull-request templates, project bootstrap assets, and a standard-library validator that CI runs for the Viewer and scaffolded projects."
+      },
+      {
+        "work_item_id": "PTW-018",
+        "title": "Add standalone prd CLI reusing MCP core builders",
+        "description": "Implement a standalone prd CLI in mcp/src/cli.ts and bundle it to plugins/prd-context/cli/prd.mjs without @modelcontextprotocol/sdk or zod, reusing the loader, index, tools, resources, response-mode shaping, and redacted JSONL metrics.",
+        "status": "in_progress",
+        "priority": "high",
+        "owner": "Engineering",
+        "linked_prd_ids": [
+          "38491764-5485-4218-A991-A9D83BE84B7F"
+        ],
+        "linked_entity_ids": [
+          "FR-012",
+          "NFR-003",
+          "NFR-006",
+          "DEC-006",
+          "PTW-009",
+          "PTW-010",
+          "PTW-011"
+        ],
+        "external_refs": [
+          "https://github.com/DarioDiem/prd-viewer/issues/13"
+        ],
+        "notes": "Tracked in GitHub issue #13 (branch djrg/issue-13-prd-cli)."
       }
     ],
     "issues_found": [

@@ -1,1 +1,2 @@
+plugins/prd-context/cli/prd.mjs whitespace=-trailing-space
 plugins/prd-context/mcp/index.mjs whitespace=-trailing-space
