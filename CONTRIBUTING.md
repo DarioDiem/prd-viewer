@@ -10,7 +10,7 @@ Use Node.js 20.19 or newer and Python 3.11 or newer.
 
 ```bash
 npm ci
-npm --prefix mcp ci
+npm --prefix cli ci
 npm --prefix viewer ci
 python3 -m pip install -r tools/requirements-prd-validation.txt
 ```
@@ -42,12 +42,15 @@ python3 -m unittest tools.test_init_prd_project
 python3 -m unittest tools.test_validate_delivery_tracking
 ```
 
-For MCP changes:
+For CLI changes:
 
 ```bash
-npm --prefix mcp run check
-npm --prefix mcp test
-npm --prefix mcp run build
+npm --prefix cli run check
+npm --prefix cli run build:cli
+npm --prefix cli test
+npm --prefix cli run build
+node tools/prd.mjs summary --no-metrics
+git diff --exit-code -- tools/prd.mjs cli/dist
 ```
 
 For Viewer changes:
@@ -60,7 +63,7 @@ npm --prefix viewer run test:e2e
 ```
 
 Before proposing a public release, run `npm audit --audit-level=high` in the
-root, `mcp/`, and `viewer/` packages. Finish with `git diff --check`. TOON is an optional benchmark and is not a
+root, `cli/`, and `viewer/` packages. Finish with `git diff --check`. TOON is an optional benchmark and is not a
 contribution or release gate.
 
 ## Reporting problems

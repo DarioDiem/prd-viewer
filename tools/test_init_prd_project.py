@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,20 +14,28 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "tools" / "init_prd_project.py"
+
+
 class InitPrdProjectTest(unittest.TestCase):
-    def run_init(self, target_dir: Path, *extra_args: str) -> subprocess.CompletedProcess[str]:
-        metrics_path = target_dir.parent / "init.metrics.jsonl"
+    def run_init(
+        self,
+        target_dir: Path,
+        *extra_args: str,
+        use_metrics_log: bool = True,
+    ) -> subprocess.CompletedProcess[str]:
+        cmd = [
+            sys.executable,
+            str(SCRIPT),
+            str(target_dir),
+            "--framework-root",
+            str(REPO_ROOT),
+        ]
+        if use_metrics_log:
+            metrics_path = target_dir.parent / "init.metrics.jsonl"
+            cmd.extend(["--metrics-log", str(metrics_path)])
+        cmd.extend(extra_args)
         return subprocess.run(
-            [
-                sys.executable,
-                str(SCRIPT),
-                str(target_dir),
-                "--framework-root",
-                str(REPO_ROOT),
-                "--metrics-log",
-                str(metrics_path),
-                *extra_args,
-            ],
+            cmd,
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -51,12 +60,13 @@ class InitPrdProjectTest(unittest.TestCase):
             pull_request_template_path = target_dir / ".github" / "pull_request_template.md"
             metrics_dir = target_dir / ".metrics"
             metrics_log = target_dir.parent / "init.metrics.jsonl"
+            prd_cli_path = target_dir / "tools" / "prd.mjs"
 
             self.assertTrue(prd_path.exists())
             self.assertTrue(trd_path.exists())
             self.assertTrue(config_path.exists())
             self.assertTrue(agents_path.exists())
-            self.assertTrue(registration_path.exists())
+            self.assertFalse(registration_path.exists())
             self.assertTrue(workflow_path.exists())
             self.assertTrue(governance_path.exists())
             self.assertTrue(issue_template_path.exists())
@@ -69,7 +79,9 @@ class InitPrdProjectTest(unittest.TestCase):
             self.assertTrue((target_dir / "schema.versions.json").exists())
             self.assertTrue((target_dir / "tools" / "prd_metrics.py").exists())
             self.assertTrue((target_dir / "tools" / "prd_schema_compat.py").exists())
-            self.assertTrue((target_dir / "tools" / "prd_extractor.py").exists())
+            self.assertTrue(prd_cli_path.exists())
+            self.assertTrue(os.access(prd_cli_path, os.X_OK))
+            self.assertFalse((target_dir / "tools" / "prd_extractor.py").exists())
             self.assertTrue((target_dir / "tools" / "validate_delivery_tracking.py").exists())
             self.assertTrue((target_dir / "tools" / "requirements-prd-validation.txt").exists())
             self.assertFalse((target_dir / "tools" / "prd_toon_roundtrip.py").exists())
@@ -87,11 +99,13 @@ class InitPrdProjectTest(unittest.TestCase):
             self.assertIn("linked_req_ids:\n  - FR-001\n  - NFR-001", trd)
             self.assertIn("```mermaid", trd)
             self.assertEqual(config["project"]["id"], "example-project")
-            self.assertEqual(config["mcp"]["transport"], "stdio")
+            self.assertNotIn("mcp", config)
+            self.assertEqual(config["metrics"]["path"], ".metrics/prd_cli.jsonl")
             self.assertEqual(
                 prd["project_tracking"]["pending_work"][1]["title"],
-                "Install the PRD Context plugin for this project",
+                "Verify standalone prd CLI workflow for this project",
             )
+            self.assertIn("tools/prd.mjs", prd["project_tracking"]["summary"])
             self.assertEqual(
                 prd["project_tracking"]["pending_work"][0]["external_refs"],
                 [],
@@ -100,11 +114,14 @@ class InitPrdProjectTest(unittest.TestCase):
                 prd["project_tracking"]["notes"][0]["external_refs"],
                 [],
             )
-            self.assertIn("search_prd", agents_path.read_text(encoding="utf-8"))
-            self.assertIn("tools/prd_schema_compat.py PRD.json --stats-json", agents_path.read_text(encoding="utf-8"))
-            self.assertIn("python3 -m pip install -r tools/requirements-prd-validation.txt", agents_path.read_text(encoding="utf-8"))
-            self.assertIn("Specialist agent definitions are optional", agents_path.read_text(encoding="utf-8"))
-            self.assertIn("codex plugin add prd-context@prd-local", registration_path.read_text(encoding="utf-8"))
+            agents_text = agents_path.read_text(encoding="utf-8")
+            self.assertIn("node tools/prd.mjs summary --no-metrics", agents_text)
+            self.assertIn("node tools/prd.mjs check --no-metrics", agents_text)
+            self.assertIn("tools/prd_schema_compat.py PRD.json --stats-json", agents_text)
+            self.assertIn("python3 -m pip install -r tools/requirements-prd-validation.txt", agents_text)
+            self.assertIn("Specialist agent definitions are optional", agents_text)
+            self.assertNotIn("prd_extractor.py", agents_text)
+            self.assertNotIn("mcp-registration.md", agents_text)
             self.assertIn("FR/NFR -> PTW -> TRD when needed", workflow_path.read_text(encoding="utf-8"))
             self.assertIn("external_refs", workflow_path.read_text(encoding="utf-8"))
             self.assertIn("validate_delivery_tracking.py PRD.json", governance_path.read_text(encoding="utf-8"))
@@ -118,8 +135,8 @@ class InitPrdProjectTest(unittest.TestCase):
                     "--input-type=module",
                     "-e",
                     (
-                        "import { resolveConfig } from './mcp/dist/config.js';"
-                        "import { PrdLoader } from './mcp/dist/prd-loader.js';"
+                        "import { resolveConfig } from './cli/dist/config.js';"
+                        "import { PrdLoader } from './cli/dist/prd-loader.js';"
                         f"const config = resolveConfig({{ ...process.env, PRD_PATH: {json.dumps(str(prd_path))} }});"
                         "const loader = new PrdLoader(config);"
                         "const { snapshot } = await loader.load();"
@@ -140,30 +157,44 @@ class InitPrdProjectTest(unittest.TestCase):
             self.assertTrue(stats["schema_valid"])
             self.assertEqual(stats["compatibility"], "exact")
 
-    def test_bootstrap_records_http_preferences_when_requested(self) -> None:
+            cli_summary = subprocess.run(
+                ["node", "tools/prd.mjs", "summary", "--no-metrics"],
+                cwd=target_dir,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            cli_payload = json.loads(cli_summary.stdout.strip())
+            self.assertEqual(cli_payload["status"], "valid")
+
+    def test_bootstrap_rejects_removed_mcp_flags(self) -> None:
+        for flag_args in (
+            ("--transport", "http"),
+            ("--http-host", "127.0.0.1"),
+            ("--http-port", "4111"),
+            ("--http-path", "/prd"),
+        ):
+            with tempfile.TemporaryDirectory() as temp_dir:
+                target_dir = Path(temp_dir) / "rejected-flags"
+                with self.assertRaises(subprocess.CalledProcessError) as raised:
+                    self.run_init(target_dir, "--project-name", "Rejected Flags", *flag_args)
+                self.assertNotEqual(raised.exception.returncode, 0)
+                self.assertIn("unrecognized arguments", raised.exception.stderr)
+
+    def test_bootstrap_runs_cleanly_with_no_metrics_log(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
-            target_dir = Path(temp_dir) / "http-project"
-            self.run_init(
+            target_dir = Path(temp_dir) / "no-metrics-project"
+            result = self.run_init(
                 target_dir,
                 "--project-name",
-                "HTTP Project",
-                "--transport",
-                "http",
-                "--http-port",
-                "4111",
-                "--http-path",
-                "/prd",
+                "No Metrics Project",
+                "--no-metrics-log",
+                use_metrics_log=False,
             )
-
-            config = json.loads((target_dir / "prd.config.json").read_text(encoding="utf-8"))
-            registration = (target_dir / "docs" / "mcp-registration.md").read_text(
-                encoding="utf-8"
-            )
-
-            self.assertEqual(config["mcp"]["transport"], "http")
-            self.assertEqual(config["mcp"]["http"]["port"], 4111)
-            self.assertEqual(config["mcp"]["http"]["path"], "/prd")
-            self.assertIn("http://127.0.0.1:4111/prd", registration)
+            self.assertIn("Initialized PRD project scaffold", result.stdout)
+            self.assertTrue((target_dir / "PRD.json").exists())
+            self.assertTrue((target_dir / "tools" / "prd.mjs").exists())
+            self.assertFalse((target_dir.parent / "init.metrics.jsonl").exists())
 
     def test_bootstrap_can_include_local_agent_assets(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -232,7 +263,7 @@ class InitPrdProjectTest(unittest.TestCase):
             self.assertTrue(custom_agent.exists())
             self.assertTrue(custom_skill_note.exists())
             agents_text = (target_dir / "AGENTS.md").read_text(encoding="utf-8")
-            self.assertIn("installed PRD Context plugin", agents_text)
+            self.assertIn("local standalone `prd` CLI", agents_text)
 
             self.run_init(target_dir, "--upgrade-existing")
             self.assertFalse(
@@ -265,8 +296,8 @@ class InitPrdProjectTest(unittest.TestCase):
             trd_path.write_text("custom TRD\n", encoding="utf-8")
 
             config = json.loads(config_path.read_text(encoding="utf-8"))
-            config["mcp"]["transport"] = "http"
-            config["mcp"]["http"]["port"] = 4555
+            config["mcp"] = {"transport": "http", "http": {"port": 4555}}
+            config["metrics"] = {"path": ".metrics/custom_cli.jsonl"}
             config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
             result = self.run_init(target_dir, "--upgrade-existing")
@@ -279,8 +310,11 @@ class InitPrdProjectTest(unittest.TestCase):
 
             self.assertEqual(upgraded_prd["meta"]["title"], "Custom Project PRD")
             self.assertEqual(trd_path.read_text(encoding="utf-8"), "custom TRD\n")
-            self.assertEqual(upgraded_config["mcp"]["transport"], "http")
-            self.assertEqual(upgraded_config["mcp"]["http"]["port"], 4555)
+            self.assertNotIn("mcp", upgraded_config)
+            self.assertEqual(upgraded_config["metrics"]["path"], ".metrics/custom_cli.jsonl")
+            self.assertTrue((target_dir / "tools" / "prd.mjs").exists())
+            self.assertFalse((target_dir / "tools" / "prd_extractor.py").exists())
+            self.assertFalse((target_dir / "docs" / "mcp-registration.md").exists())
             self.assertTrue((target_dir / "schema.strict.json").exists())
             self.assertTrue((target_dir / "tools" / "requirements-prd-validation.txt").exists())
 

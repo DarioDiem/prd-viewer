@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scaffold a new PRD-enabled project with a canonical PRD and MCP examples."""
+"""Scaffold a new PRD-enabled project with a canonical PRD and standalone CLI."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ VALIDATION_FILE_BUNDLE = (
     "schema.versions.json",
     "tools/prd_metrics.py",
     "tools/prd_schema_compat.py",
-    "tools/prd_extractor.py",
+    "tools/prd.mjs",
     "tools/validate_delivery_tracking.py",
     "tools/requirements-prd-validation.txt",
 )
@@ -88,30 +88,6 @@ def parse_args() -> argparse.Namespace:
         type=str,
         default="Codex",
         help="Initial PRD author. Default: Codex",
-    )
-    parser.add_argument(
-        "--transport",
-        choices=("stdio", "http"),
-        default="stdio",
-        help="Preferred transport to record in prd.config.json. Default: stdio",
-    )
-    parser.add_argument(
-        "--http-host",
-        type=str,
-        default="127.0.0.1",
-        help="Localhost bind host for optional HTTP mode. Default: 127.0.0.1",
-    )
-    parser.add_argument(
-        "--http-port",
-        type=int,
-        default=3334,
-        help="Port for optional HTTP mode. Default: 3334",
-    )
-    parser.add_argument(
-        "--http-path",
-        type=str,
-        default="/mcp",
-        help="Path for optional HTTP mode. Default: /mcp",
     )
     parser.add_argument(
         "--framework-root",
@@ -205,14 +181,12 @@ def merge_project_config(defaults: dict[str, Any], existing: dict[str, Any] | No
         return defaults
 
     merged = json.loads(json.dumps(defaults))
-    for top_key in ("project", "prd", "metrics", "mcp"):
+    for top_key in ("project", "prd", "metrics"):
         if isinstance(existing.get(top_key), dict) and isinstance(merged.get(top_key), dict):
             merged[top_key].update(existing[top_key])
         elif top_key in existing:
             merged[top_key] = existing[top_key]
-    if isinstance(existing.get("mcp"), dict) and isinstance(existing["mcp"].get("http"), dict):
-        merged["mcp"].setdefault("http", {})
-        merged["mcp"]["http"].update(existing["mcp"]["http"])
+    merged.pop("mcp", None)
     return merged
 
 
@@ -376,7 +350,7 @@ def build_prd(
         "problem": {
             "statement": f"{project_name} does not yet have project-specific problem framing recorded in a canonical PRD artifact.",
             "background": "This scaffold exists to give a solo developer and local agent tools a deterministic starting point for planning, validation, and implementation.",
-            "opportunity": "Replace the placeholder problem framing with project-specific evidence and delivery intent, then use the local MCP server for focused PRD reads instead of repeated whole-document loading.",
+            "opportunity": "Replace the placeholder problem framing with project-specific evidence and delivery intent, then use the standalone prd CLI (tools/prd.mjs) for focused PRD reads instead of repeated whole-document loading.",
             "strategic_fit": "Supports a local, schema-validated PRD workflow that can be reused across multiple projects.",
             "affected_users": ["Solo developer", "Project stakeholder"],
             "evidence": [
@@ -416,7 +390,7 @@ def build_prd(
                 {
                     "actor": "Solo developer",
                     "desired_outcome": "Understand and refine project scope without rereading the full PRD on every task.",
-                    "measurement_signal": "Focused MCP packets are sufficient for day-to-day implementation work.",
+                    "measurement_signal": "Focused prd CLI packets are sufficient for day-to-day implementation work.",
                 }
             ],
             "success_metrics": [
@@ -433,7 +407,7 @@ def build_prd(
                 {
                     "metric": "Redacted local metrics coverage",
                     "baseline": "No project-local metrics yet",
-                    "target": "Bootstrap, validation, and MCP usage all emit content-redacted local metrics",
+                    "target": "Bootstrap, validation, and prd CLI usage all emit content-redacted local metrics",
                     "unit": "state",
                     "measurement_method": "Presence of project-local JSONL metrics without PRD payload leakage",
                     "timeframe_days": 14,
@@ -504,7 +478,7 @@ def build_prd(
                     "req_id": "NFR-001",
                     "category": "observability",
                     "description": "Local PRD tooling for the project should emit content-redacted metrics that help evaluate whether focused PRD access is useful.",
-                    "target": "Bootstrap, validation, and MCP workflows log local metrics without storing PRD payloads or large free-text fields.",
+                    "target": "Bootstrap, validation, and prd CLI workflows log local metrics without storing PRD payloads or large free-text fields.",
                     "priority": "should",
                     "acceptance_criteria": [
                         "Metrics stay local to the project or framework workspace.",
@@ -522,14 +496,14 @@ def build_prd(
                 "release_phase": "mvp",
                 "statement": {
                     "as_a": "solo developer",
-                    "i_want": "a canonical local PRD scaffold with reusable validation and MCP guidance",
+                    "i_want": "a canonical local PRD scaffold with reusable validation and standalone CLI guidance",
                     "so_that": "I can replace placeholder scope with project-specific content and keep subsequent implementation work traceable",
                 },
                 "acceptance_criteria": [
                     {
                         "given": "a new project initialized from the PRD bootstrap",
                         "when": "the developer opens the project files",
-                        "then": "the project contains a schema-valid PRD, local agent instructions, and MCP registration guidance",
+                        "then": "the project contains a schema-valid PRD, local agent instructions, and standalone tools/prd.mjs CLI tooling",
                     }
                 ],
                 "linked_req_ids": ["FR-001"],
@@ -543,7 +517,7 @@ def build_prd(
             "technical": [
                 {
                     "constraint_id": "TC-001",
-                    "description": "Keep the canonical PRD as JSON on disk and treat derived indexes, metrics, and MCP packets as rebuildable.",
+                    "description": "Keep the canonical PRD as JSON on disk and treat derived indexes, metrics, and CLI packets as rebuildable.",
                     "imposed_by": "architecture",
                     "impact": "The bootstrap flow must generate files, not a hidden mutable store.",
                 }
@@ -570,14 +544,14 @@ def build_prd(
                 }
             ],
             "rollout_plan": {
-                "strategy": "Start with local validation and MCP-assisted planning before broader implementation work.",
+                "strategy": "Start with local validation and standalone prd CLI-assisted planning before broader implementation work.",
                 "phases": [
                     {
                         "name": "Bootstrap",
                         "audience": "Solo developer",
                         "success_criteria": [
                             "The project can validate PRD.json locally.",
-                            "The agent client can register the local PRD MCP server for this project.",
+                            "Local agents can query PRD.json via node tools/prd.mjs.",
                         ],
                         "owner": None,
                     }
@@ -591,14 +565,14 @@ def build_prd(
                     "area": "Local PRD setup",
                     "owner": None,
                     "status": "in_progress",
-                    "notes": "Complete project-specific PRD refinement and install the PRD Context plugin before relying on agent workflows.",
+                    "notes": "Complete project-specific PRD refinement and verify node tools/prd.mjs checks before relying on agent workflows.",
                 }
             ],
         },
         "project_tracking": {
             "status": "in_progress",
             "owner": None,
-            "summary": "Bootstrap scaffold created. Replace placeholder product content and install the PRD Context plugin for focused PRD access.",
+            "summary": "Bootstrap scaffold created. Replace placeholder product content and use tools/prd.mjs for focused PRD access.",
             "updated_at": created_at,
             "linked_prd_ids": [prd_id],
             "pending_work": [
@@ -616,15 +590,15 @@ def build_prd(
                 },
                 {
                     "work_item_id": "PTW-002",
-                    "title": "Install the PRD Context plugin for this project",
-                    "description": "Install the plugin so its bundled MCP server can resolve prd.config.json and provide focused reads without per-project environment variables.",
+                    "title": "Verify standalone prd CLI workflow for this project",
+                    "description": "Verify node tools/prd.mjs summary, check, and packet commands resolve prd.config.json and return focused reads without extra runtime setup.",
                     "status": "not_started",
                     "priority": "high",
                     "owner": None,
                     "linked_prd_ids": [prd_id],
                     "linked_entity_ids": ["FR-001", "NFR-001", "PTN-001"],
                     "external_refs": [],
-                    "notes": "See docs/mcp-registration.md for plugin installation, verification, and optional localhost HTTP examples.",
+                    "notes": "See AGENTS.md for node tools/prd.mjs usage and local validation commands.",
                 },
             ],
             "issues_found": [],
@@ -668,7 +642,7 @@ def build_prd(
             {
                 "decision_id": "DEC-001",
                 "title": "Keep the canonical PRD as JSON on disk",
-                "statement": "The project will treat PRD.json as the canonical source of truth and keep all derived MCP indexes, metrics, and packets rebuildable.",
+                "statement": "The project will treat PRD.json as the canonical source of truth and keep all derived CLI indexes, metrics, and packets rebuildable.",
                 "rationale": "This keeps local agent workflows deterministic and aligned with the PRD framework contract.",
                 "owner": None,
                 "decided_at": None,
@@ -687,10 +661,6 @@ def build_project_config(
     *,
     project_id: str,
     project_name: str,
-    transport: str,
-    http_host: str,
-    http_port: int,
-    http_path: str,
 ) -> dict[str, Any]:
     return {
         "project": {
@@ -701,16 +671,7 @@ def build_project_config(
             "path": "PRD.json",
         },
         "metrics": {
-            "path": ".metrics/prd_viewer_mcp.jsonl",
-        },
-        "mcp": {
-            "transport": transport,
-            "http": {
-                "host": http_host,
-                "port": http_port,
-                "path": http_path,
-                "allowedOrigins": [],
-            },
+            "path": ".metrics/prd_cli.jsonl",
         },
     }
 
@@ -760,11 +721,6 @@ def main() -> int:
     prd_path = target_dir / "PRD.json"
     trd_path = target_dir / "TRD.md"
     metrics_dir = target_dir / ".metrics"
-    project_metrics_path = metrics_dir / "prd_viewer_mcp.jsonl"
-    mcp_package_root = framework_root / "mcp"
-    mcp_entrypoint = mcp_package_root / "dist" / "index.js"
-    http_url = f"http://{args.http_host}:{args.http_port}{args.http_path}"
-    server_name = f"{project_id}-prd-viewer"
     included_agent_files: list[str] = []
     removed_agent_files: list[str] = []
     validation_files = copy_validation_bundle(
@@ -808,10 +764,6 @@ def main() -> int:
         build_project_config(
             project_id=project_id,
             project_name=project_name,
-            transport=args.transport,
-            http_host=args.http_host,
-            http_port=args.http_port,
-            http_path=args.http_path,
         ),
         existing_config,
     )
@@ -830,12 +782,12 @@ def main() -> int:
                 "AGENT_MODE_SUMMARY": (
                     "This project also includes a curated local copy of the PRD `.agents/`, `.codex/agents/`, `.gemini/agents/`, and reusable PRD skills so the bootstrap can run self-contained."
                     if use_local_agents
-                    else "This project uses the installed PRD Context plugin for focused PRD context. Specialist agent definitions are optional and are not copied into the project by default."
+                    else "This project uses the local standalone `prd` CLI (`tools/prd.mjs`) for focused PRD context. Specialist agent definitions are optional and are not copied into the project by default."
                 ),
                 "AGENT_MODE_WORKFLOW": (
                     "Prefer the local `.agents/`, `.codex/agents/`, `.gemini/agents/`, and `.agents/skills/` copies in this project when your client supports project-local agent discovery."
                     if use_local_agents
-                    else "Use the PRD Context plugin for focused MCP reads. Install or keep project-local specialist agent definitions only when a client workflow explicitly depends on them."
+                    else "Use `node tools/prd.mjs` for focused PRD reads and token-budgeted packets. Install or keep project-local specialist agent definitions only when a client workflow explicitly depends on them."
                 ),
             },
         ),
@@ -843,24 +795,6 @@ def main() -> int:
     write_text(
         target_dir / ".gitignore",
         render_template("gitignore.template", {}),
-    )
-    write_text(
-        target_dir / "docs" / "mcp-registration.md",
-        render_template(
-            "mcp-registration.md.template",
-            {
-                "FRAMEWORK_ROOT": str(framework_root),
-                "MCP_PACKAGE_ROOT": str(mcp_package_root),
-                "MCP_ENTRYPOINT": str(mcp_entrypoint),
-                "PRD_PATH": str(prd_path),
-                "PROJECT_METRICS_PATH": str(project_metrics_path),
-                "SERVER_NAME": server_name,
-                "HTTP_HOST": args.http_host,
-                "HTTP_PORT": str(args.http_port),
-                "HTTP_PATH": args.http_path,
-                "HTTP_URL": http_url,
-            },
-        ),
     )
     write_text(
         target_dir / "docs" / "delivery-workflow.md",
@@ -894,10 +828,9 @@ def main() -> int:
     print(f"- TRD: {trd_path}")
     print(f"- Config: {target_dir / 'prd.config.json'}")
     print(f"- Agent instructions: {target_dir / 'AGENTS.md'}")
-    print(f"- MCP registration guide: {target_dir / 'docs' / 'mcp-registration.md'}")
     print(f"- Delivery workflow: {target_dir / 'docs' / 'delivery-workflow.md'}")
     print(f"- GitHub governance workflow: {target_dir / '.github' / 'workflows' / 'prd-governance.yml'}")
-    print("- Local validation bundle: schema.strict.json, schema.json, schema.versions.json, tools/")
+    print("- Local validation bundle: schema.strict.json, schema.json, schema.versions.json, tools/ (including tools/prd.mjs)")
     if use_local_agents:
         print("- Included local agent assets: .agents/, .codex/agents/, .gemini/agents/")
     if args.remove_legacy_agents:
@@ -917,10 +850,6 @@ def main() -> int:
                 "target_dir": str(target_dir),
                 "project_id": project_id,
                 "project_name_length": len(project_name),
-                "transport": args.transport,
-                "http_host": args.http_host,
-                "http_port": args.http_port,
-                "http_path": args.http_path,
                 "framework_root": str(framework_root),
                 "generated_files": [
                     "PRD.json",
@@ -928,7 +857,6 @@ def main() -> int:
                     "prd.config.json",
                     "AGENTS.md",
                     ".gitignore",
-                    "docs/mcp-registration.md",
                     "docs/delivery-workflow.md",
                     ".github/workflows/prd-governance.yml",
                     ".github/ISSUE_TEMPLATE/implementation.yml",

@@ -41,8 +41,8 @@ python3 tools/prd_schema_compat.py PRD.json
 
 ## Budgeted Context Packets
 
-- Discover relevant IDs with focused MCP search and entity reads.
-- Build specialist and repair packets with `build_agent_packet`, an explicit task preset, and the smallest useful token budget.
+- Discover relevant IDs with focused `node tools/prd.mjs search` and `node tools/prd.mjs get` reads.
+- Build specialist and repair packets with `node tools/prd.mjs packet --preset <preset> --max-tokens <budget>`, an explicit task preset, and the smallest useful token budget.
 - Keep unresolved work excluded unless the delegated task concerns blockers, questions, or decisions.
 - Final assigned output remains strict JSON and canonical PRD merges operate on JSON only.
 - Treat TOON only as an opt-in benchmark outside orchestration and validation gates.

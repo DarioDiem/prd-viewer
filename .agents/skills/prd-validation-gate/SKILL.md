@@ -59,7 +59,7 @@ Return targeted repairs:
 
 ## Repair Packets
 
-Send only the failing IDs, relevant schema paths, concrete errors, and linked context. Use a token-budgeted MCP packet when source context is needed; keep the canonical validation report as JSON.
+Send only the failing IDs, relevant schema paths, concrete errors, and linked context. Use a token-budgeted `node tools/prd.mjs packet --preset triage --max-tokens 4000` packet when source context is needed; keep the canonical validation report as JSON.
 
 ## Output Discipline
 

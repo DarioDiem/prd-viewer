@@ -30,7 +30,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            mcp/package-lock.json
+            cli/package-lock.json
             viewer/package-lock.json
       - uses: actions/setup-python@v6
         with:
@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci
-          npm --prefix mcp ci
+          npm --prefix cli ci
           npm --prefix viewer ci
           python3 -m pip install -r tools/requirements-prd-validation.txt
       - name: Validate PRD and agent contracts
@@ -55,14 +55,16 @@ jobs:
       - name: Audit dependencies
         run: |
           npm audit --audit-level=high
-          npm --prefix mcp audit --audit-level=high
+          npm --prefix cli audit --audit-level=high
           npm --prefix viewer audit --audit-level=high
-      - name: Test MCP
+      - name: Test CLI
         run: |
-          npm --prefix mcp run check
-          npm --prefix mcp run build:cli
-          npm --prefix mcp test
-          npm --prefix mcp run build
+          npm --prefix cli run check
+          npm --prefix cli run build:cli
+          npm --prefix cli test
+          npm --prefix cli run build
+          node tools/prd.mjs summary --no-metrics
+          git diff --exit-code -- tools/prd.mjs cli/dist
       - name: Test Viewer
         run: |
           npm --prefix viewer run check

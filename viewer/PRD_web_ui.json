@@ -21,7 +21,7 @@
     "reviewers": [],
     "approvers": [],
     "created_at": "2026-04-20T00:00:00Z",
-    "updated_at": "2026-07-17T18:18:20Z",
+    "updated_at": "2026-12-23T20:10:00Z",
     "target_release": null,
     "stakeholders": [
       {
@@ -1549,7 +1549,7 @@
         "area": "Agent context selection and metrics",
         "owner": "Engineering",
         "status": "ready",
-        "notes": "The local MCP server provides focused discovery and token-budgeted agent packets, records content-redacted request and fallback metrics, and leaves any future viewer visualization deferred outside the MVP."
+        "notes": "The standalone prd CLI (tools/prd.mjs) provides focused discovery and token-budgeted agent packets, records content-redacted request and fallback metrics, and leaves any future viewer visualization deferred outside the MVP."
       },
       {
         "area": "Viewer scaffold and selected toolchain",
@@ -1622,8 +1622,8 @@
   "project_tracking": {
     "status": "in_progress",
     "owner": null,
-    "summary": "The local-first reviewer MVP and public repository preparation are complete. GitHub Issues are the sole executable ticket system, with PTW-linked issue splitting, pull-request linkage, and CI enforcement scaffolded for framework adopters. Shared-deployment governance remains a separate blocker tracked through split GitHub issues.",
-    "updated_at": "2026-07-17T18:18:20Z",
+    "summary": "The local-first reviewer MVP, public repository preparation, and standalone prd CLI are implemented. GitHub Issues are the sole executable ticket system, with PTW-linked issue splitting, pull-request linkage, and CI enforcement scaffolded for framework adopters. PTW-019 tracks retiring the retired MCP server/plugin and migrating skills, specs, templates, and the bootstrapper to tools/prd.mjs.",
+    "updated_at": "2026-12-23T20:10:00Z",
     "linked_prd_ids": [
       "38491764-5485-4218-A991-A9D83BE84B7F"
     ],
@@ -1992,7 +1992,7 @@
         "work_item_id": "PTW-018",
         "title": "Add standalone prd CLI reusing MCP core builders",
         "description": "Implement a standalone prd CLI in mcp/src/cli.ts and bundle it to plugins/prd-context/cli/prd.mjs without @modelcontextprotocol/sdk or zod, reusing the loader, index, tools, resources, response-mode shaping, and redacted JSONL metrics.",
-        "status": "in_progress",
+        "status": "done",
         "priority": "high",
         "owner": "Engineering",
         "linked_prd_ids": [
@@ -2010,7 +2010,31 @@
         "external_refs": [
           "https://github.com/DarioDiem/prd-viewer/issues/13"
         ],
-        "notes": "Tracked in GitHub issue #13 (branch djrg/issue-13-prd-cli)."
+        "notes": "Completed in PR #14 (Issue #13, branch djrg/issue-13-prd-cli)."
+      },
+      {
+        "work_item_id": "PTW-019",
+        "title": "Migrate skills, specs, templates, and bootstrapper to standalone prd CLI and retire MCP server",
+        "description": "Move non-MCP core and CLI sources into cli/ (bundled to tools/prd.mjs), remove the @modelcontextprotocol/sdk server, plugins/prd-context, and tools/prd_extractor.py, supersede DEC-006 and DEC-010 with DEC-014 and DEC-015, and update skills, agent specs, templates, bootstrapper, docs, and CI workflows.",
+        "status": "in_progress",
+        "priority": "high",
+        "owner": "Engineering",
+        "linked_prd_ids": [
+          "38491764-5485-4218-A991-A9D83BE84B7F"
+        ],
+        "linked_entity_ids": [
+          "FR-009",
+          "FR-012",
+          "NFR-003",
+          "NFR-006",
+          "DEC-014",
+          "DEC-015",
+          "PTW-018"
+        ],
+        "external_refs": [
+          "https://github.com/DarioDiem/prd-viewer/issues/17"
+        ],
+        "notes": "Tracked in GitHub issue #17 (branch djrg/issue-17-v2-cli-migration)."
       }
     ],
     "issues_found": [
@@ -2091,7 +2115,7 @@
           "PTW-010",
           "PTW-011"
         ],
-        "notes": "This is a quality and scale problem for the framework path, not a blocker for the current local-only viewer MVP."
+        "notes": "This is a quality and scale problem for the framework path, not a blocker for the current local-only viewer MVP. PTW-018 and PTW-019 address it via the standalone tools/prd.mjs CLI."
       }
     ],
     "blockers": [
@@ -2483,10 +2507,10 @@
       "decision_id": "DEC-006",
       "title": "Focused MCP context is the default agent path",
       "statement": "Agents should use focused MCP discovery and token-budgeted build_agent_packet requests by default. Lightweight plugin hooks may inject routing guidance, while TOON remains an opt-in benchmark outside compliance, merge, release, and viewer paths.",
-      "rationale": "Selection removes far more context than transcoding, preserves canonical JSON, works through an agent-facing tool contract, and avoids format-specific accuracy and maintenance costs.",
+      "rationale": "Selection removes far more context than transcoding, preserves canonical JSON, works through an agent-facing tool contract, and avoids format-specific accuracy and maintenance costs. Superseded by DEC-014, which replaces focused MCP reads with the standalone prd CLI.",
       "owner": "Engineering",
       "decided_at": "2026-07-14T22:05:47Z",
-      "status": "accepted",
+      "status": "superseded",
       "linked_req_ids": [
         "FR-009",
         "NFR-006"
@@ -2548,10 +2572,10 @@
       "decision_id": "DEC-010",
       "title": "Future local MCP layer uses the official TypeScript SDK",
       "statement": "When the viewer adds a local MCP server, it should use the official Model Context Protocol TypeScript SDK and serve derived PRD projections rather than making full-document JSON reads the default path for agentic workflows.",
-      "rationale": "The viewer already lives in a TypeScript stack, and the reusable-framework goal is better served by one supported implementation path that stays local-first, canonical-JSON-first, and lightweight enough for solo-developer hardware.",
+      "rationale": "The viewer already lives in a TypeScript stack, and the reusable-framework goal is better served by one supported implementation path that stays local-first, canonical-JSON-first, and lightweight enough for solo-developer hardware. Superseded by DEC-015, which retires the MCP server and plugin in favor of the standalone TypeScript CLI.",
       "owner": "Engineering",
       "decided_at": "2026-05-03T14:30:00Z",
-      "status": "accepted",
+      "status": "superseded",
       "linked_req_ids": [
         "FR-010",
         "FR-012"
@@ -2594,6 +2618,32 @@
       "linked_req_ids": [
         "FR-011",
         "NFR-007"
+      ]
+    },
+    {
+      "decision_id": "DEC-014",
+      "title": "Focused standalone prd CLI is the default agent context path",
+      "statement": "Agents use node tools/prd.mjs (summary, search, get, links, section, packet, check) with explicit presets and token budgets instead of MCP or prd_extractor.py; TOON remains an opt-in benchmark only.",
+      "rationale": "Selection removes far more context than transcoding, preserves canonical JSON, works through a deterministic zero-SDK CLI contract with content-redacted metrics, and avoids MCP server/plugin setup overhead.",
+      "owner": "Engineering",
+      "decided_at": "2026-12-23T20:10:00Z",
+      "status": "accepted",
+      "linked_req_ids": [
+        "FR-009",
+        "NFR-006"
+      ]
+    },
+    {
+      "decision_id": "DEC-015",
+      "title": "Standalone TypeScript CLI replaces the local MCP server and prd-context plugin",
+      "statement": "Remove the @modelcontextprotocol/sdk server and plugins/prd-context, keeping the standalone zero-SDK TypeScript CLI (cli/ bundled to tools/prd.mjs) as the local-first derived read/packet layer.",
+      "rationale": "Retiring the MCP server and plugin eliminates SDK and zod runtime dependencies and client registration friction while preserving the shared TypeScript loader, index, query builders, response shaping, and redacted JSONL metrics in cli/.",
+      "owner": "Engineering",
+      "decided_at": "2026-12-23T20:10:00Z",
+      "status": "accepted",
+      "linked_req_ids": [
+        "FR-010",
+        "FR-012"
       ]
     }
   ],

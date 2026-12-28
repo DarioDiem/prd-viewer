@@ -72,11 +72,9 @@ tasks:
 
         Context Efficiency Mandate:
 
-        - Start with `python3 tools/prd_extractor.py --summary` for canonical `PRD.json` context.
+        - Start with `node tools/prd.mjs summary --no-metrics` (or `search`, `get`, `links`) for canonical PRD context.
 
-        - Use `python3 tools/prd_extractor.py --section <name>` for focused requirement, story, constraint, delivery, risk, decision, and open-question details.
-
-        - For viewer-specific implementation work, read focused ranges from `viewer/PRD_web_ui.json` only when readiness/status details are not exposed by the extractor.
+        - Use `node tools/prd.mjs section <name> --no-metrics` and `node tools/prd.mjs packet --preset implementation --max-tokens 4000` for focused requirement, story, constraint, delivery, risk, decision, and open-question details.
 
         - Read a full PRD only for whole-document validation, migration, deterministic serialization, or complete artifact export.
 
@@ -145,7 +143,7 @@ tasks:
 
         - Update PRD implementation/readiness notes only after the behavior exists and passes verification.
 
-        - Use focused MCP reads and token-budgeted agent packets; TOON is an opt-in benchmark only.
+        - Use focused `node tools/prd.mjs` reads and token-budgeted agent packets; TOON is an opt-in benchmark only.
 
 
         Verification gates:

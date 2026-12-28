@@ -7,17 +7,6 @@
     "path": "viewer/PRD_web_ui.json"
   },
   "metrics": {
-    "path": ".metrics/prd_viewer_mcp.jsonl"
-  },
-  "mcp": {
-    "transport": "stdio",
-    "http": {
-      "host": "127.0.0.1",
-      "port": 3334,
-      "path": "/mcp",
-      "allowedOrigins": [
-        "http://localhost:5173"
-      ]
-    }
+    "path": ".metrics/prd_cli.jsonl"
   }
 }

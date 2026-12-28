@@ -2,7 +2,7 @@
 
 ## Goal
 
-Turn the current viewer and MCP work into a reusable local framework that one developer can apply to multiple projects in parallel without copying ad hoc files or re-explaining the PRD workflow to each new agent session.
+Turn the current viewer and CLI work into a reusable local framework that one developer can apply to multiple projects in parallel without copying ad hoc files or re-explaining the PRD workflow to each new agent session.
 
 ## Recommended extraction model
 
@@ -10,8 +10,8 @@ Use one shared framework plus one project-local PRD instance.
 
 - Shared framework:
   - PRD schema and compatibility assets
-  - MCP server package
-  - validation and extraction scripts
+  - Standalone `prd` CLI bundle (`tools/prd.mjs`) and `cli/` package
+  - validation scripts
   - generic agent definitions and skills
   - bootstrap templates and examples
 - Project-local instance:
@@ -38,14 +38,13 @@ Exports:
 - version metadata
 - validation API
 
-### `packages/prd-mcp`
+### `packages/prd-cli`
 
 Owns:
 
-- local MCP server runtime
-- stdio and localhost HTTP transports
-- focused read/query tools
-- local JSONL metrics
+- standalone local `prd` CLI (`tools/prd.mjs`) and `cli/` TypeScript core
+- focused read/query commands and token-budgeted packets
+- local content-redacted JSONL metrics
 
 Depends on:
 
@@ -76,54 +75,45 @@ Every adopted project should define:
 - project name and stable project ID
 - canonical PRD path
 - local metrics path
-- preferred transport: `stdio` by default, optional `http`
-- if using HTTP:
-  - localhost host
-  - dedicated port
-  - endpoint path
-  - optional explicit allowed origins
 
 The example contract is captured in [prd.config.example.json](prd.config.example.json).
 
 ## Recommended runtime model for multiple projects
 
-Use one MCP instance per project.
+Use one project-local `prd.config.json` and canonical `PRD.json` per project, queried locally via `tools/prd.mjs`:
 
 - Project A:
   - PRD A
+  - `prd.config.json` A
   - metrics A
-  - optional HTTP port A
 - Project B:
   - PRD B
+  - `prd.config.json` B
   - metrics B
-  - optional HTTP port B
 
-Do not start with one global multi-project server. That adds routing, isolation, and cache-scope complexity before it is needed.
+`tools/prd.mjs` discovers the nearest upward `prd.config.json` from the working directory (or accepts `--prd <path>`), keeping project scope isolated without requiring a shared background daemon.
 
 ## Instantiation flow for a new project
 
-1. Copy or generate the project template.
+1. Copy or generate the project template via `tools/init_prd_project.py`.
 2. Create the project PRD artifact.
-3. Set the project-local PRD path and metrics path.
-4. Choose transport:
-   - `stdio` for one client / one agent workflow
-   - `http` for multiple concurrent local clients on the same project
-5. Register the MCP server in the local client config.
-6. Add project-local `AGENTS.md` guidance that prefers MCP reads over full PRD reads.
+3. Set the project-local PRD path and metrics path in `prd.config.json`.
+4. Copy `tools/prd.mjs` alongside `schema.strict.json` and `schema.versions.json` (handled automatically by the bootstrapper).
+5. Add project-local `AGENTS.md` guidance that prefers `node tools/prd.mjs` reads over full PRD reads.
 
 ## Near-term extraction sequence
 
 ### Phase 1: stabilize reusable interfaces
 
 - keep schema versioning deterministic
-- keep MCP tool/resource names stable
+- keep CLI command names, flags, exit codes, and response shapes stable
 - keep metrics redacted and append-only
-- keep transport settings project-local
+- keep config settings project-local
 
 ### Phase 2: extract shared packages
 
 - move schema assets into `packages/prd-schema`
-- move MCP runtime into `packages/prd-mcp`
+- move CLI core runtime into `packages/prd-cli`
 - move generic agent assets into `packages/prd-agent-assets`
 
 ### Phase 3: create the bootstrap path
@@ -134,7 +124,7 @@ Do not start with one global multi-project server. That adds routing, isolation,
   - PRD file
   - metrics directory
   - starter `AGENTS.md`
-  - MCP registration example
+  - standalone `tools/prd.mjs` CLI and validation bundle
 
 Implemented locally with:
 
@@ -145,38 +135,37 @@ Implemented locally with:
 Current bootstrap modes:
 
 - default:
-  - creates the project PRD, config, metrics scaffold, and MCP registration guidance
-  - copies the schema and validation bundle into the new project so `PRD.json` can be validated locally without depending on the framework repo layout
-  - expects the shared PRD framework repo to remain available for specialist agent definitions
+  - creates the project PRD, config, metrics scaffold, and `AGENTS.md`
+  - copies the schema, standalone `tools/prd.mjs`, and validation bundle into the new project so `PRD.json` can be queried and validated locally without depending on the framework repo layout
+  - expects the shared PRD framework repo or host agent skills to remain available for specialist agent definitions
 - `--upgrade-existing`:
   - refreshes framework-managed files in place for an already bootstrapped project
   - preserves the existing `PRD.json` by default
-  - keeps existing `prd.config.json` values where they already exist and fills in missing framework defaults
+  - keeps existing `prd.config.json` values where they already exist (stripping legacy `mcp` keys) and fills in missing framework defaults
   - can be combined with `--include-agents` or used to refresh already-present local agent assets
   - can be combined with `--remove-legacy-agents` to explicitly remove the known PRD-vendored agent assets while preserving unrelated files
 - `--include-agents`:
   - copies a curated local subset of `.agents/*.yaml`, `.codex/agents/*`, `.gemini/agents/*`, and reusable PRD skills
   - makes the bootstrapped project more self-contained at the cost of later drift from the framework repo
-  - is retained for clients that require project-local specialist definitions; the plugin does not delete these files automatically
+  - is retained for clients that require project-local specialist definitions
 
 ### Phase 4: support multi-project operations
 
 - standardize per-project config discovery
-- reserve one HTTP port per project when needed
 - keep metrics isolated per project
 - document branch/repo-local rollout rules
 
 ## Acceptance criteria for extraction
 
 - a second project can start without copying files manually
-- the MCP server can target a different PRD path without code edits
+- the standalone CLI can target any project's PRD via `prd.config.json` or `--prd` without code edits
 - schema validation works outside this repo layout
 - agent instructions remain focused and project-local
 - metrics remain separated by project
 
 ## What not to do
 
-- do not make the MCP server the source of truth
-- do not centralize several projects into one mutable in-memory PRD store as the first extraction step
+- do not make derived CLI packets or indexes the source of truth
+- do not centralize several projects into one mutable in-memory PRD store
 - do not couple the framework to the current viewer app structure
-- do not require HTTP for all projects; keep `stdio` as the default
+- do not require a background MCP server or runtime `node_modules` install to query a project's PRD

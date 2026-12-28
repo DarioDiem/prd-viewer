@@ -12,12 +12,12 @@ Requirements: Node.js 20.19 or newer and Python 3.11 or newer.
 
 ```bash
 npm ci
-npm --prefix mcp ci
+npm --prefix cli ci
 npm --prefix viewer ci
 python3 -m pip install -r tools/requirements-prd-validation.txt
 npm run validate:agents
 python3 tools/prd_schema_compat.py viewer/PRD_web_ui.json --stats-json
-npm --prefix mcp test
+npm --prefix cli test
 npm --prefix viewer run check
 npm --prefix viewer test
 ```
@@ -64,13 +64,13 @@ Check schema compatibility:
 python3 tools/prd_schema_compat.py viewer/PRD_web_ui.json
 ```
 
-Metrics for `tools/prd_schema_compat.py` and `tools/prd_extractor.py` are enabled by default and append content-redacted JSONL rows under `.metrics/` unless explicitly disabled for a run.
+Metrics for `tools/prd_schema_compat.py` and `tools/prd.mjs` are enabled by default and append content-redacted JSONL rows under `.metrics/` unless explicitly disabled for a run (`--no-metrics-log` or `--no-metrics`).
 
 Documents without `meta.schema_contract` are treated as legacy unversioned: they may still validate structurally, but they cannot prove framework compatibility.
 
 ## Optional TOON Benchmark
 
-Focused MCP reads and token-budgeted agent packets are the default context path. TOON is retained only for opt-in encoding benchmarks; it is not a compliance, merge, ingestion, or release gate.
+Focused `node tools/prd.mjs` CLI reads and token-budgeted agent packets are the default context path. TOON is retained only for opt-in encoding benchmarks; it is not a compliance, merge, ingestion, or release gate.
 
 Install the pinned local TOON CLI dependency before first use:
 
@@ -119,11 +119,11 @@ npm install
 
 The benchmark uses the pinned local official `@toon-format/cli` converter and verifies that decoded JSON is semantically identical to the input. Results remain local under `.metrics/` and are not consumed by the viewer or agent workflow.
 
-## Agent Context Plugin
+## Standalone PRD CLI (`tools/prd.mjs`)
 
-`plugins/prd-context` packages the focused-context skill, a bundled `prd-viewer` MCP runtime, and short session/subagent routing hooks. The MCP server resolves the open project's `prd.config.json` through MCP Roots, so installed projects do not need `PRD_PROJECT_ROOT`, `PRD_PATH`, or a checkout of this framework. The hooks do not transcode or load PRD data; they direct agents to focused discovery and `build_agent_packet` with an explicit task preset and token budget.
+`cli/` builds a standalone ESM CLI bundle at `tools/prd.mjs` (Node 20.19+, zero runtime `node_modules` dependencies). It discovers `prd.config.json` upward from the working directory (or accepts `--prd <path>` / `PRD_PATH`) and provides focused discovery (`summary`, `search`, `get`, `links`, `section`, `blockers`, `questions`, `decisions`, `check`) and token-budgeted packets (`packet --preset <preset> --max-tokens <budget>`). See [cli/README.md](cli/README.md) for commands and standalone copy requirements.
 
-Projects created with the former `--include-agents` option may keep those local definitions. To remove only the known PRD-vendored assets after moving to the plugin, review the project in Git and run:
+Projects created with the former `--include-agents` option may keep those local definitions. To remove only the known PRD-vendored agent assets, review the project in Git and run:
 
 ```bash
 python3 tools/init_prd_project.py /path/to/project \
@@ -182,4 +182,4 @@ The active consolidated roster is generated from `.agents/*.yaml`:
 
 PRD Viewer is licensed under the [Apache License 2.0](LICENSE). The license
 applies repository-wide to the code, schemas, templates, documentation, Viewer,
-and PRD Context plugin. Copyright 2026 DarioDiem.
+and standalone PRD CLI. Copyright 2026 DarioDiem.

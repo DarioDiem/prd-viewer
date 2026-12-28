@@ -8110,7 +8110,7 @@ var RESPONSE_MODES = ["compact", "standard", "full"];
 // dist/config.js
 var REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 var DEFAULT_PRD_RELATIVE_PATH = path.join("viewer", "PRD_web_ui.json");
-var DEFAULT_METRICS_RELATIVE_PATH = path.join(".metrics", "prd_viewer_mcp.jsonl");
+var DEFAULT_METRICS_RELATIVE_PATH = path.join(".metrics", "prd_cli.jsonl");
 var PROJECT_CONFIG_NAME = "prd.config.json";
 function resolveRepoRelativePath(repoRoot, candidate) {
   return path.isAbsolute(candidate) ? candidate : path.resolve(repoRoot, candidate);
@@ -10167,7 +10167,7 @@ function resolveCliVersion() {
   if (typeof pkg.version === "string" && pkg.version.length > 0) {
     return pkg.version;
   }
-  throw new Error("Unable to determine CLI version from mcp/package.json.");
+  throw new Error("Unable to determine CLI version from package.json.");
 }
 var CLI_VERSION = resolveCliVersion();
 var COMMAND_NAMES = [

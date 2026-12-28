@@ -54,7 +54,7 @@
   "problem": {
     "statement": "__PROJECT_NAME__ needs a single canonical PRD that stays valid, reviewable, and usable by both humans and local agent tooling.",
     "background": "This starter artifact exists so the project can begin with a schema-valid PRD instead of rebuilding the document shape from scratch.",
-    "opportunity": "A valid initial PRD reduces setup friction, keeps scope changes reviewable, and lets local MCP-based agent workflows stay focused.",
+    "opportunity": "A valid initial PRD reduces setup friction, keeps scope changes reviewable, and lets local standalone prd CLI workflows stay focused.",
     "strategic_fit": "This project uses the PRD workflow so the PRD can remain the canonical artifact through planning, implementation, and review.",
     "affected_users": [
       "Project maintainer",
@@ -97,7 +97,7 @@
       {
         "actor": "Project maintainer",
         "desired_outcome": "Start editing a real PRD immediately instead of reconstructing the schema manually.",
-        "measurement_signal": "The starter PRD validates and can be loaded by the viewer and MCP server."
+        "measurement_signal": "The starter PRD validates and can be queried by the viewer and standalone prd CLI (tools/prd.mjs)."
       }
     ],
     "success_metrics": [
@@ -220,7 +220,7 @@
       {
         "dependency_id": "D-001",
         "name": "PRD framework tooling",
-        "description": "Local schema validation, MCP access, and bootstrap support.",
+        "description": "Local schema validation, standalone prd CLI (tools/prd.mjs), and bootstrap support.",
         "type": "internal",
         "owner": null,
         "required_by": null,
@@ -299,7 +299,7 @@
     "notes": [
       {
         "note_id": "PTN-001",
-        "note": "One MCP server instance should be configured per project when the framework is reused across multiple repos or worktrees.",
+        "note": "One prd.config.json and canonical PRD.json should be configured per project when the framework is reused across multiple repos or worktrees, queried locally via tools/prd.mjs.",
         "owner": "PRD bootstrap",
         "noted_at": "__TIMESTAMP__",
         "linked_prd_ids": [
@@ -338,8 +338,8 @@
   "decisions": [
     {
       "decision_id": "DEC-001",
-      "title": "Use PRD as the initial PRD workflow",
-      "statement": "__PROJECT_NAME__ will use PRD schema validation and local MCP access for PRD-driven development.",
+      "title": "Use the standalone prd CLI workflow",
+      "statement": "__PROJECT_NAME__ will use PRD schema validation and the standalone prd CLI (tools/prd.mjs) for PRD-driven development.",
       "rationale": "The framework provides a structured, locally controlled workflow for multi-project agent collaboration.",
       "owner": null,
       "decided_at": null,

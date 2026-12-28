@@ -1,0 +1,27 @@
+{
+  "name": "prd-viewer-cli",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Standalone local CLI and core query builders for canonical PRD artifacts.",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:cli": "npm run build && node -e \"const fs=require('node:fs'),esbuild=require('esbuild');const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const p='../tools/prd.mjs';esbuild.buildSync({entryPoints:['dist/cli.js'],bundle:true,platform:'node',format:'esm',target:'node20',outfile:p,define:{__PRD_CLI_VERSION__:JSON.stringify(pkg.version)},banner:{js:'#!/usr/bin/env node\\n// prd-viewer-cli v'+pkg.version+' (engines: node >=20.19.0)'}});fs.chmodSync(p,0o755);\"",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "esbuild": "^0.28.1",
+    "tsx": "^4.23.1",
+    "typescript": "^5.8.3"
+  }
+}

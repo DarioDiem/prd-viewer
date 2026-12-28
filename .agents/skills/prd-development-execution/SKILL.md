@@ -21,20 +21,20 @@ Load only as much PRD context as the development slice needs:
 1. Start with:
 
 ```bash
-python3 tools/prd_extractor.py --summary
+node tools/prd.mjs summary --no-metrics
 ```
 
-2. Pull focused sections instead of full files:
+2. Pull focused sections or packets instead of full files:
 
 ```bash
-python3 tools/prd_extractor.py --section requirements
-python3 tools/prd_extractor.py --section user_stories
-python3 tools/prd_extractor.py --section constraints
+node tools/prd.mjs section requirements --no-metrics
+node tools/prd.mjs section user_stories --no-metrics
+node tools/prd.mjs section constraints --no-metrics
 ```
 
-3. Read `viewer/PRD_web_ui.json` sections directly only for viewer work where implementation status or UI acceptance detail is not exposed by the extractor.
+3. Use `node tools/prd.mjs get <ID>`, `node tools/prd.mjs links <ID>`, and `node tools/prd.mjs check --no-metrics` for targeted entity, traceability, and readiness context.
 4. Read the full `PRD.json` or `viewer/PRD_web_ui.json` only for whole-document validation, migration, deterministic serialization, or complete artifact export.
-5. Use focused MCP discovery and token-budgeted agent packets; treat TOON only as an opt-in benchmark.
+5. Use focused `node tools/prd.mjs` discovery and `node tools/prd.mjs packet --preset <preset> --max-tokens <budget>` packets; treat TOON only as an opt-in benchmark.
 
 ## Development Slice Selection
 
