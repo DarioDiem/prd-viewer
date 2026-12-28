@@ -26,11 +26,11 @@ export async function loadSeedPrd(): Promise<Record<string, unknown>> {
 
 export async function createFixture(
   variant: FixtureVariant,
-  prefix = "prd-mcp-fixture-"
+  prefix = "prd-cli-fixture-"
 ): Promise<FixtureState> {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   const prdPath = path.join(tempDir, "prd.json");
-  const metricsPath = path.join(tempDir, "metrics", "prd-viewer-mcp.jsonl");
+  const metricsPath = path.join(tempDir, "metrics", "prd_cli.jsonl");
 
   if (variant === "malformed_json") {
     await fs.writeFile(prdPath, "{");

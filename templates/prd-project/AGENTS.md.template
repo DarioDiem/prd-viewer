@@ -6,17 +6,16 @@ This project uses the PRD framework with a canonical local `PRD.json` artifact.
 
 - `PRD.json` is the source of truth for product requirements.
 - `TRD.md` describes implementation design and links back to scoped `FR-###` and `NFR-###` requirements without redefining them.
-- `prd.config.json` stores the project-local MCP and metrics settings.
-- `schema.strict.json`, `schema.json`, and `schema.versions.json` are copied locally so the project can validate its PRD without depending on the framework repo layout.
-- `tools/prd_schema_compat.py`, `tools/prd_extractor.py`, and `tools/prd_metrics.py` are copied locally as the project validation bundle.
-- `docs/mcp-registration.md` explains how to install and verify the PRD Context plugin.
+- `prd.config.json` stores the project-local PRD path and metrics settings for `tools/prd.mjs`.
+- `schema.strict.json`, `schema.json`, and `schema.versions.json` are copied locally so the project can query and validate its PRD without depending on the framework repo layout.
+- `tools/prd.mjs`, `tools/prd_schema_compat.py`, `tools/validate_delivery_tracking.py`, and `tools/prd_metrics.py` are copied locally as the standalone PRD CLI and project validation bundle.
 - `docs/delivery-workflow.md` defines when PRD, TRD, project tracking, GitHub Issues, GitHub Projects, and pull requests change.
 
 ## Agent Rules
 
-- Prefer the local `prd-viewer` MCP server when it is available. Start with `search_prd`, `get_entity`, or `get_linked_entities`, then call `build_agent_packet` with an explicit preset and token budget. Keep unresolved items excluded unless they are in scope.
+- Prefer the standalone `prd` CLI (`node tools/prd.mjs`) over full-file reads. Start with `node tools/prd.mjs summary --no-metrics`, `search`, `get`, `links`, or `section <name>`, then call `node tools/prd.mjs packet --preset <preset> --max-tokens <budget>` with an explicit preset and token budget. Keep unresolved items excluded (`--include-unresolved` off) unless they are in scope.
 - Read the full `PRD.json` only when a task requires full-document validation, migration, deterministic export, or whole-document review.
-- Keep `PRD.json` canonical. Any derived index, metrics log, cache, or transport packet must be rebuildable from it.
+- Keep `PRD.json` canonical. Any derived index, metrics log, cache, or CLI packet must be rebuildable from it.
 - Keep product scope and acceptance criteria in `PRD.json`; keep architecture, interface contracts, runtime design, and verification mapping in `TRD.md`.
 - Keep `DEC-###` records in the PRD `decisions` array as the single decision log. Reference them from `TRD.md` instead of creating a parallel ADR log.
 - Use GitHub Issues as the only ticket system. Start implementation from a PTW-backed GitHub issue rather than an FR or NFR alone. Add canonical GitHub issue, pull-request, project, or iteration URLs to `external_refs` instead of copying live state into the PRD.
@@ -28,14 +27,18 @@ This project uses the PRD framework with a canonical local `PRD.json` artifact.
 
 ## Local Workflow
 
-- Review `prd.config.json` for the current PRD path, metrics path, and preferred transport.
-- Use the PRD Context plugin for agent-facing PRD reads; it resolves this project through MCP Roots.
-- Install local validation dependencies when needed:
+- Review `prd.config.json` for the current PRD path and metrics path.
+- Use the standalone local `prd` CLI (`node tools/prd.mjs`) for focused PRD reads and packets:
+  - `node tools/prd.mjs summary --no-metrics`
+  - `node tools/prd.mjs search "<query>" --limit 10`
+  - `node tools/prd.mjs get <ID>`
+  - `node tools/prd.mjs packet --preset implementation --id <ID> --max-tokens 4000`
+- Install local Python validation dependencies when needed:
   - `python3 -m pip install -r tools/requirements-prd-validation.txt`
 - Use the local validation bundle for project-local checks:
   - `python3 tools/prd_schema_compat.py PRD.json --stats-json`
   - `python3 tools/validate_delivery_tracking.py PRD.json`
-  - `python3 tools/prd_extractor.py PRD.json --summary`
+  - `node tools/prd.mjs check --no-metrics`
 - Keep local metrics content-redacted.
 - ${AGENT_MODE_WORKFLOW}
 

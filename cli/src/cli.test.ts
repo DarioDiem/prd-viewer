@@ -36,10 +36,10 @@ import {
 const execFileAsync = promisify(execFile);
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
-const mcpRoot = path.resolve(repoRoot, "mcp");
-const mcpPkg = JSON.parse(readFileSync(path.join(mcpRoot, "package.json"), "utf8")) as { version: string };
-const cliEntryPath = path.join(mcpRoot, "src", "cli.ts");
-const cliBundlePath = path.join(repoRoot, "plugins", "prd-context", "cli", "prd.mjs");
+const cliRoot = path.resolve(repoRoot, "cli");
+const cliPkg = JSON.parse(readFileSync(path.join(cliRoot, "package.json"), "utf8")) as { version: string };
+const cliEntryPath = path.join(cliRoot, "src", "cli.ts");
+const cliBundlePath = path.join(repoRoot, "tools", "prd.mjs");
 const tsxImport = import.meta.resolve("tsx");
 
 type RunResult = {
@@ -88,7 +88,7 @@ async function runCliSource(
     tsxImport,
     cliEntryPath,
     ...args
-  ], options.cwd ?? mcpRoot, options.env);
+  ], options.cwd ?? cliRoot, options.env);
 }
 
 async function runNode(
@@ -125,7 +125,7 @@ async function createCliProject(
   const fixture = await createFixture(variant, "prd-cli-test-");
   const projectRoot = await fs.realpath(fixture.tempDir);
   const prdRel = options.prdRelativePath ?? "PRD.json";
-  const metricsRel = options.metricsRelativePath ?? ".metrics/prd_viewer_mcp.jsonl";
+  const metricsRel = options.metricsRelativePath ?? ".metrics/prd_cli.jsonl";
   const prdPath = path.join(projectRoot, prdRel);
   const metricsPath = path.join(projectRoot, metricsRel);
 
@@ -358,7 +358,7 @@ test("resolveCliConfig resolves relative ./local.json, external --prd, and missi
   });
   assert.equal(relSchemaOnlyConfig.prdPath, externalProject.prdPath);
   assert.equal(relSchemaOnlyConfig.repoRoot, externalProject.projectRoot);
-  assert.equal(relSchemaOnlyConfig.metricsPath, path.join(externalProject.projectRoot, ".metrics", "prd_viewer_mcp.jsonl"));
+  assert.equal(relSchemaOnlyConfig.metricsPath, path.join(externalProject.projectRoot, ".metrics", "prd_cli.jsonl"));
 
   const absSchemaOnlyConfig = await resolveCliConfig({
     cwd: nestedDir,
@@ -367,7 +367,7 @@ test("resolveCliConfig resolves relative ./local.json, external --prd, and missi
   });
   assert.equal(absSchemaOnlyConfig.prdPath, externalProject.prdPath);
   assert.equal(absSchemaOnlyConfig.repoRoot, externalProject.projectRoot);
-  assert.equal(absSchemaOnlyConfig.metricsPath, path.join(externalProject.projectRoot, ".metrics", "prd_viewer_mcp.jsonl"));
+  assert.equal(absSchemaOnlyConfig.metricsPath, path.join(externalProject.projectRoot, ".metrics", "prd_cli.jsonl"));
 
   const missingInsideProject = await resolveCliConfig({
     cwd: nestedDir,
@@ -385,7 +385,7 @@ test("resolveCliConfig resolves relative ./local.json, external --prd, and missi
   });
   assert.equal(missingOutsideProject.prdPath, path.join(emptyDir, "does-not-exist", "PRD.json"));
   assert.equal(missingOutsideProject.repoRoot, emptyDir);
-  assert.equal(missingOutsideProject.metricsPath, path.join(emptyDir, ".metrics", "prd_viewer_mcp.jsonl"));
+  assert.equal(missingOutsideProject.metricsPath, path.join(emptyDir, ".metrics", "prd_cli.jsonl"));
 });
 
 test("resolveCliConfig treats empty/whitespace env vars as unset and ignores HTTP transport env", async (t) => {
@@ -453,7 +453,7 @@ test("resolveCliConfig avoids double-resolution when --prd sub/proj/PRD.json is 
 
   assert.equal(schemaOnlyConfig.prdPath, path.join(subProject, "PRD.json"));
   assert.equal(schemaOnlyConfig.repoRoot, subProject);
-  assert.equal(schemaOnlyConfig.metricsPath, path.join(subProject, ".metrics", "prd_viewer_mcp.jsonl"));
+  assert.equal(schemaOnlyConfig.metricsPath, path.join(subProject, ".metrics", "prd_cli.jsonl"));
 });
 
 test("resolveCliConfig throws on missing prd.config.json without override or malformed prd.config.json", async (t) => {
@@ -523,11 +523,11 @@ test("CLI --help/-h and --version/-v work without project config", async (t) => 
     const res = await runCliSource([flag], { cwd: emptyDir });
     assert.equal(res.exitCode, 0);
     assert.equal(res.stderr, "");
-    assert.equal(res.stdout.trim(), mcpPkg.version);
+    assert.equal(res.stdout.trim(), cliPkg.version);
   }
 });
 
-test("CLI commands match MCP builders/wrappers across compact, standard, full, and --envelope", async (t) => {
+test("CLI commands match core builders/wrappers across compact, standard, full, and --envelope", async (t) => {
   const project = await createCliProject("valid");
   t.after(project.cleanup);
 
@@ -1070,7 +1070,7 @@ test("CLI redacts user targets and not-found/blocked errors in JSONL metrics for
 });
 
 // -----------------------------------------------------------------------------
-// 3. Bundled CLI verification (plugins/prd-context/cli/prd.mjs)
+// 3. Bundled CLI verification (tools/prd.mjs)
 // -----------------------------------------------------------------------------
 
 test("bundled CLI prd.mjs has clean header, excludes @modelcontextprotocol/sdk and zod, and runs standalone when copied", async (t) => {
@@ -1079,7 +1079,7 @@ test("bundled CLI prd.mjs has clean header, excludes @modelcontextprotocol/sdk a
   assert.ok(bundleText.startsWith("#!/usr/bin/env node\n"), "bundle must start with shebang");
   assert.equal(bundleText.indexOf("#!/usr/bin/env node", 1), -1, "bundle must not have duplicate shebang");
   assert.ok(
-    bundleText.startsWith(`#!/usr/bin/env node\n// prd-viewer-cli v${mcpPkg.version} (engines: node >=20.19.0)\n`),
+    bundleText.startsWith(`#!/usr/bin/env node\n// prd-viewer-cli v${cliPkg.version} (engines: node >=20.19.0)\n`),
     "bundle must include version header comment after shebang"
   );
 
@@ -1107,7 +1107,7 @@ test("bundled CLI prd.mjs has clean header, excludes @modelcontextprotocol/sdk a
 
   const versionRes = await runNode([copiedBundle, "--version"], outsideCwd);
   assert.equal(versionRes.exitCode, 0);
-  assert.equal(versionRes.stdout.trim(), mcpPkg.version);
+  assert.equal(versionRes.stdout.trim(), cliPkg.version);
 
   const helpRes = await runNode([copiedBundle, "--help"], outsideCwd);
   assert.equal(helpRes.exitCode, 0);
@@ -1200,7 +1200,7 @@ test("esbuild standalone CLI bundle resolves CLI_VERSION without nearby package.
     target: "node20",
     outfile: standaloneBundle,
     define: {
-      __PRD_CLI_VERSION__: JSON.stringify(mcpPkg.version)
+      __PRD_CLI_VERSION__: JSON.stringify(cliPkg.version)
     }
   });
 
@@ -1208,7 +1208,7 @@ test("esbuild standalone CLI bundle resolves CLI_VERSION without nearby package.
     const res = await runNode([standaloneBundle, flag], outsideCwd);
     assert.equal(res.exitCode, 0);
     assert.equal(res.stderr, "");
-    assert.equal(res.stdout.trim(), mcpPkg.version);
+    assert.equal(res.stdout.trim(), cliPkg.version);
   }
 });
 

@@ -29,7 +29,7 @@ hardening suggestions may use a normal GitHub issue.
 ## Data and deployment boundary
 
 The Viewer is local-first. PRD content must not be sent to third-party services
-by default. The MCP server is read-only and local-only; optional HTTP transport
-must remain bound to localhost with explicit origin checks. A hosted or shared
+by default. The standalone `prd` CLI (`tools/prd.mjs`) is read-only and
+local-only with no network listener or HTTP transport. A hosted or shared
 deployment requires separate authentication, privacy, retention, and security
 review and is not covered by the current local MVP.

@@ -20,7 +20,7 @@ Use this skill when creating, merging, repairing, or validating `prd.json`.
 - Human-readable contract reference: `schema.json`
 - Schema compatibility manifest: `schema.versions.json`
 - Canonical PRD artifact format: JSON.
-- Agent context path: focused MCP reads and token-budgeted context packets derived from canonical JSON.
+- Agent context path: focused `node tools/prd.mjs` reads and token-budgeted context packets derived from canonical JSON.
 - Required top-level keys:
   - `meta`
   - `problem`
@@ -89,7 +89,7 @@ python3 tools/prd_schema_compat.py PRD.json
 
 ## Agent Context Rules
 
-- Prefer focused MCP discovery followed by `build_agent_packet` with an explicit preset and token budget.
+- Prefer focused `node tools/prd.mjs` discovery (`summary`, `search`, `get`, `links`, `section`) followed by `node tools/prd.mjs packet --preset <preset> --max-tokens <budget>` with an explicit preset and token budget.
 - Keep unresolved work excluded unless it is part of the task.
 - Treat context packets as derived and rebuildable; merge and validate canonical JSON only.
 - Read a complete PRD only for whole-document validation, migration, deterministic serialization, or export.

@@ -17,7 +17,7 @@ function resolveCliVersion() {
     if (typeof pkg.version === "string" && pkg.version.length > 0) {
         return pkg.version;
     }
-    throw new Error("Unable to determine CLI version from mcp/package.json.");
+    throw new Error("Unable to determine CLI version from package.json.");
 }
 const CLI_VERSION = resolveCliVersion();
 const COMMAND_NAMES = [

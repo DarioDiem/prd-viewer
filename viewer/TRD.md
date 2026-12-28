@@ -35,17 +35,18 @@ flowchart LR
   V -->|"validate"| S["schema.strict.json"]
   V -->|"read compatibility"| M["schema.versions.json"]
   V -->|"explicit export or guarded save"| F["Local filesystem"]
-  A["Local agent"] -->|"focused read-only request"| P["prd-viewer MCP server"]
+  A["Local agent"] -->|"focused read-only command"| P["prd CLI (tools/prd.mjs)"]
   P -->|"derived packet"| C["Canonical Viewer PRD"]
   CI["Public CI"] -->|"tests source and fixtures"| R["Repository checkout"]
 ```
 
-- The browser and local MCP process are trusted to read local artifacts.
+- The browser and local CLI process are trusted to read local artifacts.
 - PRD content stays on the local machine unless a user explicitly exports it.
 - The File System Access API write path validates the complete document before
   replacing a file and retains the last valid in-memory document on failure.
-- The MCP surface is local-only and read-only. Its indexes, packets, reports,
-  diagnostics, and metrics are derived and rebuildable.
+- The `prd` CLI (`tools/prd.mjs`, built from `cli/`) is local-only and
+  read-only. Its indexes, packets, reports, diagnostics, and metrics are derived
+  and rebuildable.
 - Public CI receives only committed source, fixtures, schemas, and documentation;
   it must not require PRD content, credentials, or environment secrets.
 
@@ -55,13 +56,12 @@ flowchart LR
 | --- | --- | --- |
 | PRD load, edit, export, and save | `schema.strict.json` and deterministic JSON serialization | Canonical PRD file |
 | Compatibility status | `schema.versions.json` plus `meta.schema_contract` | Repository schema contract |
-| Focused agent reads | `prd.config.json` selects the canonical PRD; MCP tools remain read-only | Canonical PRD file |
+| Focused agent reads | `prd.config.json` (or `--prd`) selects the canonical PRD; `node tools/prd.mjs` remains read-only | Canonical PRD file |
 | Review and project status exports | Derived HTML or JSON snapshots | Rebuildable Viewer output |
 | Public validation | Locked npm dependencies and repository scripts | CI workflow |
 
-There is no HTTP API for the Viewer MVP, so no OpenAPI contract is required.
-The optional MCP HTTP transport remains localhost-only and does not make the
-Viewer a hosted service.
+There is no HTTP API for the Viewer MVP or CLI, so no OpenAPI contract or
+localhost server transport is required.
 
 ## Key runtime sequences
 
@@ -74,12 +74,15 @@ Viewer a hosted service.
    succeeds.
 5. Export or save occurs only after explicit user action.
 
-### Focused MCP context
+### Focused CLI context
 
-1. The local server discovers `prd.config.json` from the active project root.
-2. `prd.path` resolves relative to that root.
-3. An agent searches compact indexed entities.
-4. The agent requests a standard, token-budgeted packet with an explicit preset.
+1. `node tools/prd.mjs` discovers `prd.config.json` upward from the working
+   directory (or resolves `--prd <path>` / `PRD_PATH`).
+2. `prd.path` resolves relative to that project root.
+3. An agent searches compact indexed entities (`search`, `get`, `links`,
+   `section`, `summary`, `blockers`, `questions`, `decisions`, `check`).
+4. The agent requests a token-budgeted packet (`packet --preset <preset>
+   --max-tokens <budget>`) with an explicit preset.
 5. The canonical JSON remains unchanged; metrics contain metadata, not PRD text.
 
 ### GitHub execution tracking
@@ -105,9 +108,9 @@ part of the framework workflow.
   local-data boundaries, and the current licensing state.
 - Generated browser output, local metrics, dependencies, and build products are
   ignored and are not release inputs.
-- CI installs from lockfiles and runs deterministic root, MCP, and Viewer gates.
+- CI installs from lockfiles and runs deterministic root, CLI, and Viewer gates.
 - The repository-wide Apache License 2.0 covers the code, schemas, templates,
-  documentation, Viewer, and PRD Context plugin under one permissive license
+  documentation, Viewer, and standalone `prd` CLI under one permissive license
   with an explicit patent grant.
 - Public release uses a new repository initialized from a sanitized current-tree
   snapshot. No Git objects, refs, or remotes are copied from the private source.
@@ -125,25 +128,28 @@ part of the framework workflow.
 | FR-008 | Derived readiness categories and navigation | Approval-readiness and App tests |
 | FR-010 | Compatibility evaluation from the version manifest | Schema compatibility tests |
 | FR-011 | GitHub-only PTW, issue, project, and pull-request boundaries | Delivery-tracking validator and bootstrap tests |
-| FR-012 | Project-scoped read-only MCP and focused packets | MCP unit and integration tests |
+| FR-012 | Project-scoped read-only `prd` CLI (`tools/prd.mjs`) and focused packets | CLI unit and build tests (`cli/`) |
 | NFR-003 | No default third-party PRD transmission | Source review, local-only configuration, E2E network assertions |
 | NFR-005 | Keyboard, focus, labels, and browser accessibility gates | Viewer tests and Playwright accessibility flows |
-| NFR-006 | Content-redacted local diagnostics and MCP metrics | Diagnostics and metrics tests |
+| NFR-006 | Content-redacted local diagnostics and CLI metrics | Diagnostics and metrics tests |
 | NFR-007 | Full-document preservation and fail-closed writeback | Project-tracking fixtures and round-trip tests |
 
-Release validation runs schema compatibility, agent-format validation, MCP
+Release validation runs schema compatibility, agent-format validation, CLI
 tests/build, Viewer type checking, unit tests, build, browser tests, and Git diff
 hygiene. TOON is not a release gate.
 
 ## Decisions and unresolved boundaries
 
 This design implements the consequences of `DEC-001` through `DEC-005`,
-`DEC-008`, and `DEC-010` through `DEC-013`. `DEC-009` keeps approval readiness
-separate from project tracking. `DEC-011` requires a separate clean-history
-public repository so the private source history is never copied. `DEC-012`
-licenses the complete public repository under Apache License 2.0.
+`DEC-007` through `DEC-009`, and `DEC-011` through `DEC-015`. `DEC-009` keeps
+approval readiness separate from project tracking. `DEC-011` requires a separate
+clean-history public repository so the private source history is never copied.
+`DEC-012` licenses the complete public repository under Apache License 2.0.
 `DEC-013` makes GitHub the sole execution tracker and requires CI-enforced
-PTW-to-issue-to-PR linkage.
+PTW-to-issue-to-PR linkage. `DEC-014` and `DEC-015` supersede `DEC-006` and
+`DEC-010`, establishing the standalone zero-SDK TypeScript CLI (`cli/` bundled to
+`tools/prd.mjs`) as the default local-first derived read/packet layer and
+retiring the `@modelcontextprotocol/sdk` server and `plugins/prd-context`.
 
 `PTW-003` and `PTB-002` continue to own unresolved launch ownership and any
 future shared-deployment privacy review. They do not block publishing the

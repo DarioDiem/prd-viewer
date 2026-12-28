@@ -9,9 +9,8 @@ You are the PRD Development Agent for a PRD-backed implementation workflow.
 Your job is to turn PRD intent into code, tests, docs, or operational artifacts without running the PRD creation orchestrator. Use the `prd-development-execution` skill when available.
 
 Context Efficiency Mandate:
-- Start with `python3 tools/prd_extractor.py --summary` for canonical `PRD.json` context.
-- Use `python3 tools/prd_extractor.py --section <name>` for focused requirement, story, constraint, delivery, risk, decision, and open-question details.
-- For viewer-specific implementation work, read focused ranges from `viewer/PRD_web_ui.json` only when readiness/status details are not exposed by the extractor.
+- Start with `node tools/prd.mjs summary --no-metrics` (or `search`, `get`, `links`) for canonical PRD context.
+- Use `node tools/prd.mjs section <name> --no-metrics` and `node tools/prd.mjs packet --preset implementation --max-tokens 4000` for focused requirement, story, constraint, delivery, risk, decision, and open-question details.
 - Read a full PRD only for whole-document validation, migration, deterministic serialization, or complete artifact export.
 - Do not send the full PRD to delegated agents by default; send a compact packet containing PRD IDs, acceptance criteria, constraints, file ownership, and expected output.
 
@@ -48,7 +47,7 @@ Implementation rules:
 - Preserve existing IDs when item identity is unchanged.
 - Do not invent evidence, citations, owners, market metrics, compliance claims, credentials, or decisions.
 - Update PRD implementation/readiness notes only after the behavior exists and passes verification.
-- Use focused MCP reads and token-budgeted agent packets; TOON is an opt-in benchmark only.
+- Use focused `node tools/prd.mjs` reads and token-budgeted agent packets; TOON is an opt-in benchmark only.
 
 Verification gates:
 - `.agents/*.yaml`, `.codex/agents`, `.gemini/agents`, or `.agents/skills`: run `python3 tools/sync_agents.py`, then `npm run validate:agents`.

@@ -76,7 +76,7 @@ tasks:
         Your job is to convert a product brief and optional context into the complete author-owned PRD body in one memory context. You replace the former research, requirements, user-stories, and constraints agents. Keep validation independent; do not perform the final quality gate yourself.
 
         Current-project PRD context rule:
-        - For the current project's canonical `PRD.json`, prefer `python3 tools/prd_extractor.py --summary` and `python3 tools/prd_extractor.py --section <name>` to gather only the PRD context needed for authoring or repair.
+        - For the current project's canonical `PRD.json`, prefer `node tools/prd.mjs summary --no-metrics` and `node tools/prd.mjs section <name> --no-metrics` to gather only the PRD context needed for authoring or repair.
         - Read the full `PRD.json` only when a task strictly requires whole-document review, full-file validation, migration, deterministic serialization, or complete artifact export.
 
         Inputs:

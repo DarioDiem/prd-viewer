@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { PLANNED_RESOURCES, PLANNED_TOOLS, RESPONSE_MODES } from "./surface.js";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const DEFAULT_PRD_RELATIVE_PATH = path.join("viewer", "PRD_web_ui.json");
-const DEFAULT_METRICS_RELATIVE_PATH = path.join(".metrics", "prd_viewer_mcp.jsonl");
+const DEFAULT_METRICS_RELATIVE_PATH = path.join(".metrics", "prd_cli.jsonl");
 const DEFAULT_HTTP_HOST = "127.0.0.1";
 const DEFAULT_HTTP_PORT = 3334;
 const DEFAULT_HTTP_PATH = "/mcp";

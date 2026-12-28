@@ -5,8 +5,7 @@
   "license": "Apache-2.0",
   "description": "Local tooling for PRD validation and budgeted agent context.",
   "scripts": {
-    "build:cli": "npm --prefix mcp run build:cli",
-    "build:plugin": "npm --prefix mcp run build:plugin",
+    "build:cli": "npm --prefix cli run build:cli",
     "init:project": "python3 tools/init_prd_project.py",
     "benchmark:toon": "python3 tools/prd_toon_roundtrip.py",
     "validate:agents": "python3 tools/validate_agent_formats.py",
